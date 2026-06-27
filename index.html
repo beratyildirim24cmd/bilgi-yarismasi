@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Karışık Bilgi Yarışması</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, sans-serif; }
+  body { background: linear-gradient(-45deg, #1d2b64, #f8cdda, #4f46e5, #ec4899); background-size: 400% 400%; animation: gradientBG 15s ease infinite; min-height: 100vh; padding: 24px; }
+  @keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+  .kap { max-width: 680px; margin: 0 auto; }
+  h1 { color: #fff; text-align: center; text-shadow: 0 2px 10px rgba(0,0,0,0.3); }
+  p.alt { color: #ffeef4; text-align: center; margin-bottom: 18px; line-height: 1.5; }
+  .kart { background: rgba(255,255,255,0.9); backdrop-filter: blur(20px); border-radius: 20px; padding: 26px; box-shadow: 0 14px 40px rgba(0,0,0,.2); }
+  .ders-sec { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .ders-sec button { flex: 1 1 40%; padding: 20px; border: none; border-radius: 14px; color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; }
+  .secenek-mod { margin-top: 16px; text-align: center; color: #555; }
+  .alt-sekme { display: flex; gap: 8px; justify-content: center; margin-bottom: 16px; flex-wrap: wrap; }
+  .alt-sekme button { padding: 8px 14px; border: 2px solid #d6d9ec; border-radius: 20px; background: #f7f8fd; color: #1d2b64; font-weight: 700; cursor: pointer; font-size: 12px; }
+  .alt-sekme button.aktif { background: #1d2b64; color: #fff; border-color: #1d2b64; }
+  .ust { display: flex; justify-content: space-between; font-weight: 700; color: #1d2b64; margin-bottom: 6px; }
+  .sure.az { color: #dc2626; }
+  .bar { height: 8px; background: #eee; border-radius: 4px; overflow: hidden; margin-bottom: 14px; }
+  .bar > div { height: 100%; background: #1d2b64; transition: width .3s; }
+  .sbar { height: 6px; background: #eee; border-radius: 3px; overflow: hidden; margin-bottom: 14px; }
+  .sbar > div { height: 100%; background: #f59e0b; width: 100%; transition: width 1s linear; }
+  .soru { font-size: 19px; font-weight: 700; color: #2b2b2b; margin-bottom: 16px; line-height: 1.4; }
+  .secenekler { display: flex; flex-direction: column; gap: 10px; }
+  .secenekler button { padding: 13px; border: 2px solid #d6d9ec; background: #f7f8fd; border-radius: 12px; font-size: 16px; text-align: left; cursor: pointer; }
+  .secenekler button.dogru { background: #16a34a; color: #fff; border-color: #16a34a; }
+  .secenekler button.yanlis { background: #dc2626; color: #fff; border-color: #dc2626; }
+  .acikla { margin-top: 12px; background: #eef2ff; border-radius: 10px; padding: 10px 12px; font-size: 14px; color: #3730a3; line-height: 1.55; }
+  .hafiza { background: #fff8e1; border-left: 4px solid #f9a825; border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 13px; color: #6b5200; line-height: 1.55; }
+  .btn { margin-top: 14px; width: 100%; background: #1d2b64; color: #fff; border: none; padding: 14px; border-radius: 12px; font-size: 17px; font-weight: 700; cursor: pointer; }
+  .bitis { text-align: center; } .bitis .skor { font-size: 50px; font-weight: 800; color: #1d2b64; }
+  .ozet h2 { color: #1d2b64; margin-bottom: 12px; font-size: 18px; }
+  .ozet h3 { color: #3730a3; margin: 14px 0 6px; font-size: 15px; }
+  .ozet p, .ozet li { color: #444; line-height: 1.65; font-size: 14px; margin-bottom: 5px; }
+  .ozet ul { padding-left: 20px; margin-bottom: 10px; }
+  .ozet table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 10px 0; }
+  .ozet th, .ozet td { border: 1px solid #d6d9ec; padding: 8px; text-align: left; }
+  .ozet th { background: #eef2ff; color: #1d2b64; }
+  .gizli { display: none; }
+</style>
+</head>
+<body>
+  <div class="kap">
+    <h1>🎯 Karışık Bilgi Yarışması</h1>
+    <p class="alt">Matematik, Fen ve Sosyal — 54 soru (18'er), Konu Özeti + 30+ hafıza tüyosu + Karışık Mod + süreli mod!</p>
+    <div class="kart" id="kart"></div>
+  </div>
+<script>
+const konuOzetleri = {
+  Matematik: `<div class="ozet"><h2>📐 Matematik Konu Özeti</h2>
+    <h3>Doğal Sayılar ve İşlemler</h3>
+    <ul>
+      <li><strong>Asal sayı:</strong> Sadece 1 ve kendisine bölünür (2, 3, 5, 7, 11, 13...). 2 tek çift asaldır. 0 ve 1 asal değildir.</li>
+      <li><strong>EBOB:</strong> En büyük ortak bölen — iki sayıyı da bölen en büyük sayı. Örnek: EBOB(12,18) = 6</li>
+      <li><strong>EKOK:</strong> En küçük ortak kat — her iki sayının katı olan en küçük sayı. Örnek: EKOK(4,6) = 12</li>
+      <li><strong>Üslü sayılar:</strong> aⁿ = a × a × ... (n kez). 2³ = 8, 3⁴ = 81, 10² = 100</li>
+      <li><strong>Karekök:</strong> √144 = 12 çünkü 12×12 = 144. Tam kare sayılarda karekök tam sayıdır.</li>
+    </ul>
+    <table>
+      <tr><th>İşlem</th><th>Örnek</th><th>Sonuç</th></tr>
+      <tr><td>EBOB</td><td>12 ve 18</td><td>6</td></tr>
+      <tr><td>EKOK</td><td>4 ve 6</td><td>12</td></tr>
+      <tr><td>Asal çarpan</td><td>36</td><td>2² × 3²</td></tr>
+      <tr><td>Üslü</td><td>2⁵</td><td>32</td></tr>
+    </table>
+    <h3>Kesirler ve Ondalıklar</h3>
+    <ul>
+      <li>Payda eşitle, payları topla/çıkar. 1/2 + 1/4 = 2/4 + 1/4 = 3/4</li>
+      <li>Sadeleştirme: Pay ve paydayı aynı sayıya böl. 6/8 = 3/4</li>
+      <li>1/2 = 0,5 = %50. 1/4 = 0,25 = %25. 3/4 = 0,75 = %75</li>
+      <li>Yüzde hesabı: Sayının %20'si = sayı × 0,20 veya sayı ÷ 5</li>
+    </ul>
+    <table>
+      <tr><th>Kesir</th><th>Ondalık</th><th>Yüzde</th></tr>
+      <tr><td>1/2</td><td>0,5</td><td>%50</td></tr>
+      <tr><td>1/4</td><td>0,25</td><td>%25</td></tr>
+      <tr><td>3/4</td><td>0,75</td><td>%75</td></tr>
+      <tr><td>1/5</td><td>0,2</td><td>%20</td></tr>
+    </table>
+    <h3>Geometri</h3>
+    <ul>
+      <li>Üçgen iç açıları = 180°. Dörtgen = 360°. Beşgen = 540°</li>
+      <li>Kare: çevre = 4a, alan = a². Kenar 5 cm → çevre 20 cm, alan 25 cm²</li>
+      <li>Dikdörtgen: alan = kısa × uzun, çevre = 2(a+b)</li>
+      <li>Üçgen alan = (taban × yükseklik) ÷ 2</li>
+      <li>Daire alan = πr² (π ≈ 3,14). r=3 → alan ≈ 28,26 cm²</li>
+    </ul>
+    <table>
+      <tr><th>Şekil</th><th>Çevre</th><th>Alan</th></tr>
+      <tr><td>Kare (a)</td><td>4a</td><td>a²</td></tr>
+      <tr><td>Dikdörtgen (a×b)</td><td>2(a+b)</td><td>a×b</td></tr>
+      <tr><td>Üçgen</td><td>a+b+c</td><td>(t×h)/2</td></tr>
+      <tr><td>Daire (r)</td><td>2πr</td><td>πr²</td></tr>
+    </table>
+    <h3>Oran-Orantı</h3>
+    <ul>
+      <li>Orantı: a/b = c/d → a×d = b×c (iç çarpım = dış çarpım)</li>
+      <li>Örnek: 2/3 = x/12 → 2×12 = 3×x → x = 8</li>
+      <li>Doğru orantı: Biri artarsa diğeri de artar (hız-mesafe)</li>
+      <li>Ters orantı: Biri artarsa diğeri azalır (işçi-süre)</li>
+    </ul>
+    <div class="hafiza">🧠 <strong>Formül kartı:</strong> Üçgen=180°, Kare=4a/a², Dikdörtgen=a×b, Asal=2 en küçük, EBOB×EKOK=a×b!</div></div>`,
+  Fen: `<div class="ozet"><h2>🔬 Fen Bilimleri Konu Özeti</h2>
+    <h3>Madde ve Hal Değişimleri</h3>
+    <ul>
+      <li>3 hali: Katı (sabit şekil-hacim), Sıvı (sabit hacim, akışkan), Gaz (değişken şekil-hacim)</li>
+      <li>Erime: Katı→Sıvı (buz→su). Donma: Sıvı→Katı. Buharlaşma: Sıvı→Gaz. Yoğuşma: Gaz→Sıvı</li>
+      <li>Süblimleşme: Katı doğrudan gaza (kuru buz). Kırağılaşma: Gaz doğrudan kata (buz kristalleri)</li>
+      <li>Su (H₂O): 0°C donar, 100°C kaynar (deniz seviyesi). Yükseklik arttıkça kaynama noktası düşer</li>
+    </ul>
+    <table>
+      <tr><th>Hal Değişimi</th><th>Yön</th><th>Isı</th></tr>
+      <tr><td>Erime / Donma</td><td>Katı ↔ Sıvı</td><td>Alır / Verir</td></tr>
+      <tr><td>Buharlaşma / Yoğuşma</td><td>Sıvı ↔ Gaz</td><td>Alır / Verir</td></tr>
+      <tr><td>Süblimleşme</td><td>Katı → Gaz</td><td>Alır</td></tr>
+    </table>
+    <h3>Canlılar ve Vücut Sistemleri</h3>
+    <ul>
+      <li><strong>Fotosentez:</strong> Bitki + Güneş + Su + CO₂ → Glikoz + O₂ (klorofil ile)</li>
+      <li><strong>Solunum:</strong> Glikoz + O₂ → Enerji + CO₂ + Su (tüm canlılarda)</li>
+      <li><strong>DNA:</strong> Çift sarmal yapı, kalıtsal bilgi taşır. Gen = DNA parçası</li>
+      <li><strong>Hücre:</strong> Canlıların yapı taşı. Bitki hücresinde hücre duvarı ve kloroplast var</li>
+      <li><strong>İskelet:</strong> Kemiklerden oluşur, destek ve koruma sağlar. 206 kemik (yetişkin)</li>
+      <li><strong>Dolaşım:</strong> Kalp kan pompalar. Kırmızı kan hücreleri oksijen taşır</li>
+    </ul>
+    <table>
+      <tr><th>Sistem</th><th>Görev</th><th>Organ</th></tr>
+      <tr><td>Sindirim</td><td>Besin parçalama</td><td>Mide, bağırsak</td></tr>
+      <tr><td>Solunum</td><td>Oksijen alma</td><td>Akciğer</td></tr>
+      <tr><td>Dolaşım</td><td>Kan taşıma</td><td>Kalp, damar</td></tr>
+      <tr><td>Boşaltım</td><td>Atık uzaklaştırma</td><td>Böbrek</td></tr>
+    </table>
+    <h3>Fizik — Kuvvet, Enerji, Ses, Işık</h3>
+    <ul>
+      <li><strong>Mıknatıs:</strong> N (Kuzey) ve S (Güney) kutupları. Zıt kutuplar çeker, aynı kutuplar iter</li>
+      <li><strong>Ses:</strong> Titreşimle yayılır. Hava, su, demirde duyulur. Boşlukta (uzay) yayılmaz</li>
+      <li><strong>Işık:</strong> Doğrusal yayılır. Gölge oluşturur. Aynada yansır</li>
+      <li><strong>Enerji:</strong> Hareket (kinetik), yükseklik (potansiyel), ısı, elektrik, kimyasal</li>
+    </ul>
+    <h3>Güneş Sistemi</h3>
+    <table>
+      <tr><th>Cisim</th><th>Özellik</th></tr>
+      <tr><td>Güneş</td><td>Yıldız, ışık ve ısı kaynağı</td></tr>
+      <tr><td>Merkür</td><td>Güneş'e en yakın gezegen</td></tr>
+      <tr><td>Venüs</td><td>En sıcak gezegen</td></tr>
+      <tr><td>Dünya</td><td>Yaşam olan tek gezegen, 1 uydu (Ay)</td></tr>
+      <tr><td>Mars</td><td>Kızıl gezegen</td></tr>
+      <tr><td>Jüpiter</td><td>En büyük gezegen, gaz devi</td></tr>
+      <tr><td>Satürn</td><td>Halkalı gezegen</td></tr>
+    </table>
+    <div class="hafiza">🧠 <strong>K-S-G</strong> madde halleri, <strong>H₂O</strong> su, <strong>Foto</strong>sentez = ışıkla besin, <strong>Mars</strong> kızıl, <strong>Jüpiter</strong> dev!</div></div>`,
+  Sosyal: `<div class="ozet"><h2>🌍 Sosyal Bilgiler Konu Özeti</h2>
+    <h3>Türk Tarihi — Kronoloji</h3>
+    <table>
+      <tr><th>Yıl</th><th>Olay</th><th>Önem</th></tr>
+      <tr><td>1071</td><td>Malazgirt Savaşı</td><td>Anadolu'nun kapıları açıldı</td></tr>
+      <tr><td>1299</td><td>Osmanlı kuruldu</td><td>600 yıllık imparatorluk başladı</td></tr>
+      <tr><td>1453</td><td>İstanbul'un fethi</td><td>Orta Çağ bitti, Yeni Çağ başladı</td></tr>
+      <tr><td>1517</td><td>Halifelik alındı</td><td>Yavuz Sultan Selim</td></tr>
+      <tr><td>1919</td><td>Samsun'a çıkış</td><td>Kurtuluş Savaşı başladı</td></tr>
+      <tr><td>1920</td><td>TBMM açıldı</td><td>Ulusal egemenlik</td></tr>
+      <tr><td>1921</td><td>Sakarya Savaşı</td><td>22 gün 22 gece</td></tr>
+      <tr><td>1922</td><td>Büyük Taarruz</td><td>Zafer Bayramı</td></tr>
+      <tr><td>1923</td><td>Cumhuriyet + Lozan</td><td>Bağımsızlık tanındı</td></tr>
+    </table>
+    <h3>Anadolu Medeniyetleri</h3>
+    <ul>
+      <li><strong>Hititler:</strong> Demir işleme, Kadeş Antlaşması (ilk yazılı barış). Hattuşaş</li>
+      <li><strong>Frigler:</strong> Kral Midas, halı dokuma. Gordion</li>
+      <li><strong>Lidyalılar:</strong> Paranın icadı, Kroisos. Sard, Efes</li>
+    </ul>
+    <h3>Osmanlı Dönemleri</h3>
+    <table>
+      <tr><th>Dönem</th><th>Yıllar</th><th>Özellik</th></tr>
+      <tr><td>Kuruluş</td><td>1299–1453</td><td>Osman Bey → Fatih</td></tr>
+      <tr><td>Yükselme</td><td>1453–1579</td><td>Fatih, Yavuz, Kanuni</td></tr>
+      <tr><td>Duraklama</td><td>1579–1699</td><td>İnebahtı yenilgisi</td></tr>
+      <tr><td>Gerileme</td><td>1699–1792</td><td>Viyana, toprak kaybı</td></tr>
+      <tr><td>Dağılma</td><td>1792–1922</td><td>Tanzimat, I. Dünya Savaşı</td></tr>
+    </table>
+    <h3>Atatürk İlkeleri (Altı Ok)</h3>
+    <table>
+      <tr><th>İlke</th><th>Anlam</th></tr>
+      <tr><td>Cumhuriyetçilik</td><td>Egemenlik millete ait</td></tr>
+      <tr><td>Milliyetçilik</td><td>Vatan ve millet sevgisi</td></tr>
+      <tr><td>Halkçılık</td><td>Sınıf ayrımı yok</td></tr>
+      <tr><td>Laiklik</td><td>Din-devlet ayrımı</td></tr>
+      <tr><td>Devletçilik</td><td>Ekonomide devlet rolü</td></tr>
+      <tr><td>İnkılapçılık</td><td>Çağdaşlaşma</td></tr>
+    </table>
+    <h3>Coğrafya</h3>
+    <ul>
+      <li>7 bölge: MEKA-DİGİB (Marmara, Ege, Karadeniz, Akdeniz, Doğu, İç, Güneydoğu)</li>
+      <li>En çok yağış: Karadeniz. En az: Güneydoğu Anadolu</li>
+      <li>En büyük göl: Van. En uzun nehir (bizde): Kızılırmak</li>
+      <li>8 komşu: YBGEİİSK kısaltması</li>
+    </ul>
+    <h3>Bayramlar</h3>
+    <table>
+      <tr><th>Tarih</th><th>Bayram</th></tr>
+      <tr><td>23 Nisan</td><td>Ulusal Egemenlik ve Çocuk Bayramı</td></tr>
+      <tr><td>19 Mayıs</td><td>Gençlik ve Spor Bayramı</td></tr>
+      <tr><td>30 Ağustos</td><td>Zafer Bayramı</td></tr>
+      <tr><td>29 Ekim</td><td>Cumhuriyet Bayramı</td></tr>
+      <tr><td>10 Kasım</td><td>Atatürk'ü Anma Günü</td></tr>
+    </table>
+    <div class="hafiza">🧠 <strong>1071-1299-1453-1919-1920-1922-1923</strong> altın zincir! <strong>23-19-30-29-10</strong> bayramlar! <strong>C-M-H-L-D-İ</strong> Altı Ok!</div></div>`
+};
+
+const havuz = {
+  Matematik: [
+    { s: "7 × 8 kaçtır?", c: ["54", "56", "48", "63"], d: 1, a: "7 × 8 = 56. Çarpım tablosunda 7'nin 8 ile çarpımıdır. 5, 6, 7, 8 ardışık sayılar 56'yı oluşturur.", h: "5-6-7-8 sırası → 56 sayısı!" },
+    { s: "Bir üçgenin iç açıları toplamı kaç derecedir?", c: ["90", "180", "270", "360"], d: 1, a: "Tüm üçgenlerde iç açılar toplamı her zaman 180°'dir. Dörtgen 360°, üçgen yarısı kadar.", h: "Üçgen = 3 köşe → 180° (yarım tur)!" },
+    { s: "144'ün karekökü kaçtır?", c: ["11", "12", "13", "14"], d: 1, a: "12 × 12 = 144 olduğu andan √144 = 12. Karekök, hangi sayının kendisiyle çarpımının verilen sayıyı verdiğini bulur.", h: "12 × 12 = 144 → On iki on iki!" },
+    { s: "1/2 + 1/4 işleminin sonucu nedir?", c: ["1/6", "2/6", "3/4", "1/4"], d: 2, a: "Paydalar eşitlenir: 1/2 = 2/4. 2/4 + 1/4 = 3/4. Yarım artı çeyrek = üç çeyrek.", h: "Yarım + çeyrek = 3 çeyrek (3/4)!" },
+    { s: "En küçük asal sayı hangisidir?", c: ["0", "1", "2", "3"], d: 2, a: "2 en küçük asal sayıdır ve tek çift asal sayıdır. 0 ve 1 asal sayı değildir çünkü asal tanımına uymazlar.", h: "2 = iki asal! Tek çift asal." },
+    { s: "Bir karenin çevresi 20 cm ise bir kenarı kaç cm'dir?", c: ["4", "5", "10", "16"], d: 1, a: "Karenin 4 eşit kenarı vardır. Çevre = 4 × kenar → 20 ÷ 4 = 5 cm.", h: "Karenin 4 K kenarı → 20÷4=5!" },
+    { s: "3'ün 4. kuvveti (3⁴) kaçtır?", c: ["12", "27", "64", "81"], d: 3, a: "3⁴ = 3 × 3 × 3 × 3 = 9 × 9 = 81. Üslü sayıda taban aynı sayıya tekrar çarpılır.", h: "3⁴ = 3×3×3×3 = 81!" },
+    { s: "0,5 sayısının kesir karşılığı nedir?", c: ["1/5", "1/2", "5/1", "2/5"], d: 1, a: "0,5 = 5/10 = 1/2 = yüzde 50. Ondalık virgülden sonra bir basamak = onda birler.", h: "0,5 = yarım = 1/2 = %50!" },
+    { s: "36 sayısının asal çarpanlarına ayrılmış hali nedir?", c: ["2×18", "2²×3²", "4×9", "6×6"], d: 1, a: "36 = 2 × 2 × 3 × 3 = 2² × 3². 6×6 bir çarpan değil, asal çarpanlara ayırma değildir.", h: "36 = 6×6 = (2×3)² = 2²×3²!" },
+    { s: "Bir dikdörtgenin alanı 24 cm², kısa kenarı 4 cm ise uzun kenarı kaç cm'dir?", c: ["4", "6", "8", "10"], d: 1, a: "Alan = kısa kenar × uzun kenar → 24 = 4 × x → x = 6 cm.", h: "Alan = a × b → 24÷4 = 6!" },
+    { s: "15'in %20'si kaçtır?", c: ["2", "3", "4", "5"], d: 1, a: "15 × 20/100 = 15 × 0,2 = 3. Yüzde hesabında sayıyı yüzde oranıyla çarparız.", h: "%20 = 1/5 → 15÷5 = 3!" },
+    { s: "2³ + 2² işleminin sonucu kaçtır?", c: ["10", "12", "14", "16"], d: 1, a: "2³ = 8, 2² = 4. 8 + 4 = 12. Önce üslü işlemler, sonra toplama.", h: "2³=8, 2²=4 → 8+4=12!" },
+    { s: "EBOB(24, 36) kaçtır?", c: ["6", "12", "8", "4"], d: 1, a: "24 = 2³×3, 36 = 2²×3². Ortak asal çarpanlar 2² ve 3 → EBOB = 12.", h: "EBOB = ortak en büyük bölen = 12!" },
+    { s: "5² − 3² işleminin sonucu kaçtır?", c: ["4", "16", "25", "34"], d: 1, a: "5² = 25, 3² = 9. 25 − 9 = 16.", h: "25 − 9 = 16!" },
+    { s: "Bir beşgenin iç açıları toplamı kaç derecedir?", c: ["360", "540", "720", "180"], d: 1, a: "(n−2)×180 formülü: (5−2)×180 = 540°.", h: "Beşgen = 540°!" },
+    { s: "48 sayısının asal çarpanlarına ayrılmış hali nedir?", c: ["2×24", "2⁴×3", "4×12", "6×8"], d: 1, a: "48 = 2×2×2×2×3 = 2⁴ × 3.", h: "48 = 2⁴ × 3!" },
+    { s: "Bir dairenin yarıçapı 5 cm ise alanı yaklaşık kaç cm²? (π≈3,14)", c: ["31,4", "78,5", "15,7", "25"], d: 1, a: "Alan = πr² = 3,14 × 25 = 78,5 cm².", h: "π×5² = 78,5!" },
+    { s: "4/5 sayısının ondalık karşılığı nedir?", c: ["0,4", "0,8", "0,45", "0,54"], d: 1, a: "4 ÷ 5 = 0,8. Kesri ondalığa çevirmek için pay ÷ payda.", h: "4÷5 = 0,8!" }
+  ],
+  Fen: [
+    { s: "Suyun kimyasal formülü nedir?", c: ["CO₂", "O₂", "H₂O", "NaCl"], d: 2, a: "Su 2 hidrojen (H) ve 1 oksijen (O) atomundan oluşur: H₂O. CO₂ karbondioksit, NaCl tuzdur.", h: "H₂O = 2 Hidrojen + 1 Oksijen!" },
+    { s: "Işık ve ısı veren yıldızımız hangisidir?", c: ["Ay", "Güneş", "Mars", "Venüs"], d: 1, a: "Güneş bir yıldızdır ve Dünya'mıza ışık ve ısı enerjisi sağlar. Ay gezegen değil, uydudur.", h: "Güneş = Gündüz ışığı = Yıldız!" },
+    { s: "Bitkiler besin üretmek için hangi olayı yapar?", c: ["Sindirim", "Fotosentez", "Solunum", "Boşaltım"], d: 1, a: "Fotosentezle bitkiler güneş ışığı, su ve karbondioksiti kullanarak glikoz ve oksijen üretir.", h: "Foto=ışık + sentez=birleştirme!" },
+    { s: "İskelet sisteminin temel yapı taşı nedir?", c: ["Kas", "Kemik", "Deri", "Kan"], d: 1, a: "İskelet sistemi kemiklerden oluşur. Vücuda şekil verir, organları korur ve harekete yardım eder.", h: "İskelet = Kemik iskelesi!" },
+    { s: "Mıknatısın kaç kutbu vardır?", c: ["1", "2", "3", "4"], d: 1, a: "Her mıknatısın N (Kuzey) ve S (Güney) olmak üzere 2 kutbu vardır. Aynı kutuplar iter, zıt kutuplar çeker.", h: "N-S = 2 kutuplu!" },
+    { s: "Su deniz seviyesinde kaç derecede kaynar?", c: ["50°C", "90°C", "100°C", "120°C"], d: 2, a: "Deniz seviyesinde su 100°C'de kaynar, 0°C'de donar. Yükseklik arttıkça kaynama noktası düşer.", h: "0 donar, 100 kaynar!" },
+    { s: "Dünya'nın tek doğal uydusu hangisidir?", c: ["Güneş", "Mars", "Ay", "Venüs"], d: 2, a: "Ay Dünya'nın etrafında dönen tek doğal uydusudur. Güneş yıldız, Mars başka gezegendir.", h: "Ay = Gece gökyüzündeki uydu!" },
+    { s: "Maddenin 3 temel hali hangisidir?", c: ["Katı-sıvı-gaz", "Sıcak-soğuk-ılık", "Büyük-orta-küçük", "Ağır-hafif-orta"], d: 0, a: "Maddenin temel halleri katı, sıvı ve gazdır. Isı alıp vererek erime, donma, buharlaşma olur.", h: "K-S-G = Katı, Sıvı, Gaz!" },
+    { s: "Hangi gezegen 'Kızıl Gezegen' olarak bilinir?", c: ["Venüs", "Mars", "Jüpiter", "Satürn"], d: 1, a: "Mars yüzeyindeki demir oksit nedeniyle kırmızımsı renkte görünür.", h: "Mars = Kırmızı = Kızıl!" },
+    { s: "Canlıların kalıtsal bilgilerini taşıyan yapı hangisidir?", c: ["Hücre zarı", "DNA", "Mitokondri", "Ribozom"], d: 1, a: "DNA (Deoksiribonükleik asit) canlıların kalıtsal özelliklerini taşıyan moleküldür.", h: "DNA = Doğa'nın Arşivi!" },
+    { s: "Güneş sistemindeki en büyük gezegen hangisidir?", c: ["Dünya", "Mars", "Jüpiter", "Venüs"], d: 2, a: "Jüpiter Güneş sisteminin en büyük gezegenidir. Gaz devi olarak bilinir.", h: "Jüpiter = J dev gibi!" },
+    { s: "Ses hangi ortamda yayılmaz?", c: ["Hava", "Su", "Boşluk (uzay)", "Demir"], d: 2, a: "Ses maddesel ortamda titreşimle yayılır. Uzay boşluğunda madde olmadığı için ses duyulmaz.", h: "Ses = titreşim, boşlukta yok!" },
+    { s: "Güneş sisteminde Güneş'e en yakın gezegen hangisidir?", c: ["Venüs", "Merkür", "Mars", "Dünya"], d: 1, a: "Merkür Güneş'e en yakın gezegendir.", h: "Merkür = En yakın!" },
+    { s: "Fotosentez sonucunda hangi gaz açığa çıkar?", c: ["Karbondioksit", "Azot", "Oksijen", "Hidrojen"], d: 2, a: "Fotosentezde bitkiler CO₂ alır, O₂ (oksijen) açığa çıkarır.", h: "Foto = O₂ verir!" },
+    { s: "Katıdan doğrudan gaza geçişe ne denir?", c: ["Erime", "Buharlaşma", "Süblimleşme", "Yoğuşma"], d: 2, a: "Süblimleşme katının doğrudan gaza dönüşmesidir (ör: kuru buz).", h: "Süblim = Katı → Gaz!" },
+    { s: "Vücudumuzda kanı pompalayan organ hangisidir?", c: ["Akciğer", "Kalp", "Böbrek", "Mide"], d: 1, a: "Kalp dolaşım sisteminin merkezidir, kanı vücuda pompalar.", h: "Kalp = Kan pompası!" },
+    { s: "Işık hangi ortamda doğrusal yayılır?", c: ["Sadece hava", "Saydam ortamlarda", "Sadece su", "Hiçbir ortamda"], d: 1, a: "Işık saydam ortamlarda (hava, su, cam) doğrusal yayılır.", h: "Işık = doğrusal yayılır!" },
+    { s: "Satürn gezegeninin en belirgin özelliği nedir?", c: ["Kızıl renk", "Halkalar", "En sıcak", "En küçük"], d: 1, a: "Satürn buz ve kaya parçacıklarından oluşan halkalarıyla ünlüdür.", h: "Satürn = Halkalı gezegen!" }
+  ],
+  Sosyal: [
+    { s: "Türkiye Cumhuriyeti hangi yıl kuruldu?", c: ["1919", "1920", "1923", "1938"], d: 2, a: "29 Ekim 1923'te Cumhuriyet ilan edildi. Aynı yıl Lozan Antlaşması da imzalandı.", h: "29 Ekim 1923 = Cumhuriyet!" },
+    { s: "İstanbul'u fetheden padişah kimdir?", c: ["Yavuz Selim", "Fatih Sultan Mehmet", "Kanuni", "Osman Bey"], d: 1, a: "Fatih Sultan Mehmet 1453'te 21 yaşındayken İstanbul'u fethederek Bizans'a son verdi.", h: "1453 Fatih = 21 yaşında!" },
+    { s: "Pusula hangi yönü gösterir?", c: ["Doğu", "Kuzey", "Batı", "Güney"], d: 1, a: "Pusulanın kırmızı ucu (iğnesi) her zaman manyetik kuzeyi gösterir.", h: "Pusula = Kuzey'i Bul!" },
+    { s: "23 Nisan hangi bayramdır?", c: ["Zafer Bayramı", "Cumhuriyet Bayramı", "Ulusal Egemenlik ve Çocuk Bayramı", "Gençlik Bayramı"], d: 2, a: "23 Nisan 1920'de TBMM açıldı. Ulusal Egemenlik ve Çocuk Bayramı olarak kutlanır.", h: "23 = Meclis = Çocuk!" },
+    { s: "Haritada denizler hangi renkle gösterilir?", c: ["Yeşil", "Mavi", "Kahverengi", "Sarı"], d: 1, a: "Haritalarda sular (deniz, göl, nehir) mavi, karalar farklı tonlarda gösterilir.", h: "Deniz = Mavi!" },
+    { s: "Atatürk hangi şehre çıkarak Kurtuluş Savaşı'nı başlattı?", c: ["İzmir", "Samsun", "Ankara", "Sivas"], d: 1, a: "19 Mayıs 1919'da Mustafa Kemal Bandırma Vapuru ile Samsun'a çıktı.", h: "19 Mayıs Samsun!" },
+    { s: "Türkiye'nin en kalabalık ili hangisidir?", c: ["Ankara", "İzmir", "İstanbul", "Bursa"], d: 2, a: "İstanbul 15 milyondan fazla nüfusuyla en kalabalık ilimizdir.", h: "İstanbul = En kalabalık!" },
+    { s: "30 Ağustos hangi bayramdır?", c: ["Zafer Bayramı", "Çocuk Bayramı", "Cumhuriyet Bayramı", "Gençlik Bayramı"], d: 0, a: "30 Ağustos 1922'de Büyük Taarruz zaferi kazanıldı. Zafer Bayramı'dır.", h: "30 = Zafer!" },
+    { s: "Malazgirt Savaşı hangi yılda yapılmıştır?", c: ["1299", "1071", "1453", "1923"], d: 1, a: "1071'de Sultan Alparslan Bizans'ı yendi. Anadolu'nun kapıları Türklere açıldı.", h: "1071 = Alparslan!" },
+    { s: "Türkiye kaç coğrafi bölgeye ayrılır?", c: ["5", "6", "7", "8"], d: 2, a: "Türkiye 7 coğrafi bölgeye ayrılır: Marmara, Ege, Akdeniz, Karadeniz, İç, Doğu, Güneydoğu Anadolu.", h: "MEKA-DİGİB = 7!" },
+    { s: "Osmanlı Devleti hangi yılda kurulmuştur?", c: ["1071", "1299", "1453", "1923"], d: 1, a: "1299'da Osman Bey Söğüt'te bağımsızlığını ilan ederek Osmanlı Beyliği'ni kurdu.", h: "1299 = Osmanlı başladı!" },
+    { s: "Sakarya Savaşı hangi yılda yapılmıştır?", c: ["1919", "1920", "1921", "1922"], d: 2, a: "1921'de 22 gün 22 gece süren Sakarya Savaşı kazanıldı. Mustafa Kemal'e Gazi unvanı verildi.", h: "1921 Sakarya = 22 gün 22 gece!" },
+    { s: "Atatürk ilkelerinden 'din ve devlet ayrımı' hangisidir?", c: ["Cumhuriyetçilik", "Laiklik", "Halkçılık", "Milliyetçilik"], d: 1, a: "Laiklik ilkesi din ve devlet işlerinin ayrılmasını ifade eder.", h: "Laiklik = Din-devlet ayrı!" },
+    { s: "Parayı icat eden Anadolu medeniyeti hangisidir?", c: ["Hitit", "Frig", "Lidya", "Urartu"], d: 2, a: "Lidyalılar altın ve gümüş sikke basarak parayı icat ettiler.", h: "Lidya = Para!" },
+    { s: "Osmanlı'nın ilk başkenti hangisidir?", c: ["Edirne", "Bursa", "İstanbul", "Söğüt"], d: 1, a: "1326'da fethedilen Bursa Osmanlı'nın ilk başkenti oldu.", h: "Bursa = Birinci başkent!" },
+    { s: "En büyük gölümüz hangisidir?", c: ["Tuz Gölü", "Van Gölü", "Beyşehir Gölü", "Eğirdir Gölü"], d: 1, a: "Van Gölü 3713 km² ile en büyük gölümüzdür.", h: "Van = En büyük göl!" },
+    { s: "Halifeliği alan padişah hangisidir?", c: ["Fatih", "Yavuz Sultan Selim", "Kanuni", "Osman Bey"], d: 1, a: "1517'de Yavuz Sultan Selim Mısır seferi sonrası halifelik unvanını aldı.", h: "1517 Yavuz = Halifelik!" },
+    { s: "Lozan Antlaşması hangi yılda imzalandı?", c: ["1920", "1922", "1923", "1924"], d: 2, a: "24 Temmuz 1923'te Lozan'da imzalandı. Bağımsızlık uluslararası alanda tanındı.", h: "1923 Lozan!" }
+  ]
+};
+
+const hafizaTuyolari = {
+  Matematik: [
+    { baslik: "Çarpım Tablosu", metin: "7×8=56: 'Beş altı yedi sekiz' → 5678!" },
+    { baslik: "Üçgen Açıları", metin: "3 köşe = 180°. Dörtgen = 360°. Beşgen = 540°." },
+    { baslik: "Asal Sayılar", metin: "2 tek çift asal! 0 ve 1 asal değil. 2,3,5,7,11,13..." },
+    { baslik: "Kesirler", metin: "1/2 = 0,5 = %50. Payda eşitle! 4/5 = 0,8" },
+    { baslik: "Alan Formülleri", metin: "Karenin alanı=a², Dikdörtgen=a×b, Üçgen=(t×h)/2, Daire=πr²" },
+    { baslik: "EBOB-EKOK", metin: "EBOB = en büyük ortak bölen. EKOK = en küçük ortak kat. EBOB×EKOK = a×b" },
+    { baslik: "Üslü Sayılar", metin: "2³=8, 3²=9, 5²=25. Taban aynı, üs kadar çarp!" },
+    { baslik: "Karekök", metin: "√144=12, √81=9, √25=5. Tam kare sayılarda tam sayı çıkar." },
+    { baslik: "Yüzde Hesabı", metin: "%20 = 1/5 → sayıyı 5'e böl. %50 = 1/2 → yarısı." },
+    { baslik: "Orantı", metin: "a/b = c/d → a×d = b×c. İç çarpım = dış çarpım!" },
+    { baslik: "Çevre Formülleri", metin: "Kare=4a, Dikdörtgen=2(a+b), Üçgen=a+b+c" },
+    { baslik: "Asal Çarpan", metin: "36=2²×3², 48=2⁴×3, 60=2²×3×5" }
+  ],
+  Fen: [
+    { baslik: "Su Formülü", metin: "H₂O = 2 Hidrojen + 1 Oksijen. 0°C donar, 100°C kaynar." },
+    { baslik: "Madde Halleri", metin: "K-S-G: Katı → Sıvı → Gaz. Erime, donma, buharlaşma, yoğuşma." },
+    { baslik: "Fotosentez", metin: "Işık + CO₂ + Su → Glikoz + O₂. Bitkiler besin üretir." },
+    { baslik: "Güneş Sistemi", metin: "Güneş=yıldız, Ay=uydu, Mars=kızıl, Jüpiter=en büyük, Satürn=halkalı" },
+    { baslik: "Mıknatıs", metin: "N-S: Zıt kutuplar çeker, aynı kutuplar iter! 2 kutup." },
+    { baslik: "Ses", metin: "Titreşimle yayılır. Hava, su, demirde duyulur. Boşlukta YOK!" },
+    { baslik: "Işık", metin: "Doğrusal yayılır. Saydam ortamlarda. Gölge oluşturur." },
+    { baslik: "DNA", metin: "Kalıtsal bilgi taşır. Çift sarmal yapı. Gen = DNA parçası." },
+    { baslik: "Vücut Sistemleri", metin: "Sindirim=mide, Solunum=akciğer, Dolaşım=kalp, Boşaltım=böbrek" },
+    { baslik: "Hal Değişimleri", metin: "Erime/donma (katı↔sıvı), buharlaşma/yoğuşma (sıvı↔gaz), süblim (katı→gaz)" },
+    { baslik: "Gezegen Sırası", metin: "Merkür-Venüs-Dünya-Mars-Jüpiter-Satürn-Uranüs-Neptün (My Very Easy Method...)" },
+    { baslik: "Enerji Türleri", metin: "Hareket, yükseklik, ısı, elektrik, kimyasal, ışık" }
+  ],
+  Sosyal: [
+    { baslik: "Altın Tarih Zinciri", metin: "1071-1299-1453-1919-1920-1922-1923" },
+    { baslik: "Bayram Tarihleri", metin: "23-19-30-29-10: Çocuk-Gençlik-Zafer-Cumhuriyet-Anma" },
+    { baslik: "Kurtuluş Savaşı", metin: "19-20-21-22-23: Samsun-Meclis-Sakarya-Zafer-Cumhuriyet" },
+    { baslik: "Coğrafya", metin: "MEKA-DİGİB = 7 bölge. Karadeniz çok yağış, Güneydoğu az." },
+    { baslik: "Osmanlı Dönemleri", metin: "K-Y-D-G-Da: Kuruluş-Yükselme-Duraklama-Gerileme-Dağılma" },
+    { baslik: "Anadolu Medeniyetleri", metin: "H-F-L: Hitit=Demir, Frig=Midas, Lidya=Para" },
+    { baslik: "Atatürk İlkeleri", metin: "C-M-H-L-D-İ: Cumhuriyet-Milliyet-Halk-Laiklik-Devletçilik-İnkılap" },
+    { baslik: "İnkılap Yılları", metin: "1922 Saltanat, 1924 Halifelik, 1925 Tekke, 1928 Harf, 1934 Soyadı" },
+    { baslik: "Osmanlı Padişahları", metin: "Osman-Orhan-Murad-Bayezid → Fatih-Yavuz-Kanuni = Altın üçlü" },
+    { baslik: "Coğrafya Rekorları", metin: "Van=en büyük göl, Kızılırmak=en uzun nehir, Ağrı=en yüksek dağ" },
+    { baslik: "Komşu Ülkeler", metin: "YBGEİİSK: Yunanistan-Bulgaristan-Gürcistan-Ermenistan-İran-Irak-Suriye-Kıbrıs" },
+    { baslik: "Kongre Sırası", metin: "Erzurum (Doğu) → Sivas (Birleş) → Ankara (Meclis)" }
+  ]
+};
+
+const dersRenk = { Matematik: "#6c4fd1", Fen: "#11998e", Sosyal: "#e52d27" };
+const SURE = 15;
+const kart = document.getElementById("kart");
+let sorular = [], i = 0, skor = 0, dersAdi = "", sureliMod = false, sayac = null, kalan = SURE, mod = "menu";
+
+function karistir(a) { return a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]); }
+
+function menu() {
+  clearInterval(sayac);
+  mod = "menu";
+  const toplamSoru = Object.values(havuz).reduce((t, arr) => t + arr.length, 0);
+  kart.innerHTML = `<div class="ders-sec">
+    ${Object.keys(havuz).map(d => `<button data-d="${d}" style="background:${dersRenk[d]}">${d}<br><small style="font-weight:400">${havuz[d].length} soru</small></button>`).join("")}
+    <button data-d="Karışık" style="background:linear-gradient(135deg,#6c4fd1,#e52d27);flex:1 1 100%">🔀 Karışık Mod<br><small style="font-weight:400">${toplamSoru} soru (tüm dersler)</small></button>
+    </div>
+    <div class="secenek-mod">
+      <label><input type="radio" name="mod" value="normal" checked> Serbest</label>
+      <label><input type="radio" name="mod" value="sure"> ⏱️ Süreli (${SURE} sn/soru)</label>
+    </div>`;
+  kart.querySelectorAll(".ders-sec button").forEach(b => b.addEventListener("click", () => {
+    sureliMod = document.querySelector('input[name="mod"]:checked').value === "sure";
+    if (b.dataset.d === "Karışık") karisikBaslat();
+    else dersSec(b.dataset.d);
+  }));
+}
+
+function karisikBaslat() {
+  dersAdi = "Karışık Mod";
+  sorular = karistir([].concat(...Object.values(havuz)));
+  i = 0; skor = 0; mod = "quiz";
+  kart.innerHTML = `<div class="alt-sekme">
+    <button id="sekQuiz" class="aktif">🎯 Quiz (${sorular.length} soru)</button>
+  </div><div id="icerikAlani"></div>`;
+  goster();
+}
+
+function dersSec(ders) {
+  dersAdi = ders;
+  mod = "ders";
+  kart.innerHTML = `<div class="alt-sekme">
+    <button id="sekOzet" class="aktif">📖 Konu Özeti</button>
+    <button id="sekHafiza">🧠 Hafıza</button>
+    <button id="sekQuiz">🎯 Quiz</button>
+  </div><div id="icerikAlani"></div>`;
+  document.getElementById("sekOzet").addEventListener("click", () => { tabAktif("sekOzet"); ozetGoster(dersAdi); });
+  document.getElementById("sekHafiza").addEventListener("click", () => { tabAktif("sekHafiza"); hafizaGoster(dersAdi); });
+  document.getElementById("sekQuiz").addEventListener("click", () => { tabAktif("sekQuiz"); baslat(dersAdi); });
+  ozetGoster(ders);
+}
+
+function tabAktif(id) {
+  document.querySelectorAll(".alt-sekme button").forEach(b => b.classList.remove("aktif"));
+  document.getElementById(id).classList.add("aktif");
+}
+
+function ozetGoster(ders) {
+  clearInterval(sayac);
+  document.getElementById("icerikAlani").innerHTML = konuOzetleri[ders] +
+    `<button class="btn" id="quizBasla">🎯 Quiz'e Başla</button>
+     <button class="btn" id="menuBtn" style="background:#888;margin-top:10px">🏠 Ders Seç</button>`;
+  document.getElementById("quizBasla").addEventListener("click", () => { tabAktif("sekQuiz"); baslat(ders); });
+  document.getElementById("menuBtn").addEventListener("click", menu);
+}
+
+function hafizaGoster(ders) {
+  clearInterval(sayac);
+  const liste = hafizaTuyolari[ders];
+  document.getElementById("icerikAlani").innerHTML = `<h2 style="color:${dersRenk[ders]};margin-bottom:12px">${ders} — Hafıza Tüyoları</h2>
+    ${liste.map(h => `<h3 style="color:#3730a3;margin:12px 0 4px">💡 ${h.baslik}</h3><div class="hafiza">${h.metin}</div>`).join("")}
+    <button class="btn" id="quizBasla">🎯 Quiz'e Başla</button>
+    <button class="btn" id="menuBtn" style="background:#888;margin-top:10px">🏠 Ders Seç</button>`;
+  document.getElementById("quizBasla").addEventListener("click", () => { tabAktif("sekQuiz"); baslat(ders); });
+  document.getElementById("menuBtn").addEventListener("click", menu);
+}
+
+function baslat(ders) {
+  dersAdi = ders;
+  sorular = karistir(havuz[ders]);
+  i = 0; skor = 0; mod = "quiz"; goster();
+}
+
+function goster() {
+  clearInterval(sayac);
+  const hedef = document.getElementById("icerikAlani");
+  if (i >= sorular.length) { bitir(); return; }
+  const q = sorular[i];
+  hedef.innerHTML = `<div class="ust"><span>${dersAdi} • ${i + 1}/${sorular.length}</span>
+    <span id="sureYazi">${sureliMod ? "⏱️ " + SURE : "⭐ " + skor}</span></div>
+    <div class="bar"><div style="width:${(i / sorular.length) * 100}%"></div></div>
+    ${sureliMod ? '<div class="sbar"><div id="sbarIc"></div></div>' : ''}
+    <div class="soru">${q.s}</div>
+    <div class="secenekler">${q.c.map((c, idx) => `<button data-i="${idx}">${c}</button>`).join("")}</div>`;
+  hedef.querySelectorAll(".secenekler button").forEach(b => b.addEventListener("click", () => cevapla(+b.dataset.i, q)));
+  if (sureliMod) {
+    kalan = SURE;
+    const sbarIc = document.getElementById("sbarIc");
+    sayac = setInterval(() => {
+      kalan--;
+      const sy = document.getElementById("sureYazi");
+      if (sy) { sy.textContent = "⏱️ " + kalan; sy.classList.toggle("az", kalan <= 5); }
+      if (sbarIc) sbarIc.style.width = (kalan / SURE * 100) + "%";
+      if (kalan <= 0) { clearInterval(sayac); cevapla(-1, q); }
+    }, 1000);
+  }
+}
+
+function cevapla(secilen, q) {
+  clearInterval(sayac);
+  const hedef = document.getElementById("icerikAlani");
+  const btns = hedef.querySelectorAll(".secenekler button");
+  btns.forEach(b => b.disabled = true);
+  if (secilen === q.d) { skor += 20; btns[secilen].classList.add("dogru"); }
+  else { if (secilen >= 0) btns[secilen].classList.add("yanlis"); btns[q.d].classList.add("dogru"); }
+  const ac = document.createElement("div"); ac.className = "acikla";
+  ac.innerHTML = (secilen === -1 ? "⏰ Süre doldu! " : "💡 ") + q.a; hedef.appendChild(ac);
+  const hf = document.createElement("div"); hf.className = "hafiza";
+  hf.innerHTML = "🧠 <strong>Hafıza Tüyosu:</strong> " + q.h; hedef.appendChild(hf);
+  const btn = document.createElement("button"); btn.className = "btn";
+  btn.textContent = i < sorular.length - 1 ? "Sonraki ➡️" : "Sonuçları Gör 🏁";
+  btn.onclick = () => { i++; goster(); }; hedef.appendChild(btn);
+}
+
+function bitir() {
+  clearInterval(sayac);
+  const hedef = document.getElementById("icerikAlani");
+  const tam = sorular.length * 20;
+  const mesaj = skor === tam ? "Mükemmel! 🏆" : skor >= tam * 0.6 ? "Çok iyi! 👏" : "Biraz daha çalışmalısın 📚";
+  hedef.innerHTML = `<div class="bitis"><h2 style="color:#1d2b64">${dersAdi} Bitti!</h2>
+    <div class="skor">${skor} / ${tam}</div><p style="margin:10px 0;font-size:20px;font-weight:700">${mesaj}</p>
+    <div class="hafiza" style="text-align:left;margin:12px 0">🧠 Konu Özeti ve Hafıza sekmelerini tekrar et!</div>
+    <button class="btn" id="tekrar">🔄 Tekrar Oyna</button>
+    <button class="btn" id="menuBtn" style="background:#888;margin-top:10px">🏠 Ders Seç</button></div>`;
+  document.getElementById("tekrar").addEventListener("click", () => baslat(dersAdi));
+  document.getElementById("menuBtn").addEventListener("click", menu);
+}
+
+menu();
+</script>
+</body>
+</html>
